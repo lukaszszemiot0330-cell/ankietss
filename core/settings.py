@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -26,6 +27,16 @@ SECRET_KEY = 'django-insecure-n=ra0q67&llu7ew_4$jyuh&%j)u2rz2tv=*n6j%=*8$#*6obzw
 DEBUG = True
 
 ALLOWED_HOSTS = ['*']
+
+# Adresy, z ktorych ufamy formularzom (np. publiczny tunel/ngrok przez HTTPS).
+# Ustaw zmienna srodowiskowa CSRF_TRUSTED_ORIGINS, np.:
+#   set CSRF_TRUSTED_ORIGINS=https://twoj-adres.ngrok-free.app   (Windows)
+#   export CSRF_TRUSTED_ORIGINS=https://twoj-adres.ngrok-free.app (Linux/Mac)
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origin.strip()
+]
 
 
 # Application definition
