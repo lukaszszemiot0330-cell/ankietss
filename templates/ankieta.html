@@ -26,15 +26,23 @@
 
     function render() {
         const cont = document.getElementById('pytania');
-        cont.innerHTML = PYTANIA.map((p, i) => `
+        cont.innerHTML = PYTANIA.map((p, i) => {
+            const wiele = p.typ === 'wiele';
+            const typInput = wiele ? 'checkbox' : 'radio';
+            const podpowiedz = wiele
+                ? '<p class="muted" style="margin:0 0 8px;">Możesz zaznaczyć kilka odpowiedzi.</p>'
+                : '';
+            return `
             <div class="card">
                 <h2 style="font-size:18px;">${i + 1}. ${escapeHtml(p.pytanie)}</h2>
+                ${podpowiedz}
                 ${p.opcje.map(o => `
                     <label class="row" style="font-weight:400;cursor:pointer;">
-                        <input type="radio" name="pytanie-${i}" value="${escapeHtml(o)}">
+                        <input type="${typInput}" name="pytanie-${i}" value="${escapeHtml(o)}">
                         <span>${escapeHtml(o)}</span>
                     </label>`).join('')}
-            </div>`).join('');
+            </div>`;
+        }).join('');
     }
 
     document.getElementById('form').addEventListener('submit', async (e) => {
@@ -43,13 +51,17 @@
         msg.innerHTML = '';
         const odpowiedzi = [];
         for (let i = 0; i < PYTANIA.length; i++) {
-            const sel = document.querySelector(`input[name="pytanie-${i}"]:checked`);
-            if (!sel) {
+            const zaznaczone = document.querySelectorAll(`input[name="pytanie-${i}"]:checked`);
+            if (!zaznaczone.length) {
                 msg.innerHTML = `<div class="msg error">Odpowiedz na wszystkie pytania (brak odpowiedzi na pytanie ${i + 1}).</div>`;
                 window.scrollTo(0, 0);
                 return;
             }
-            odpowiedzi.push(sel.value);
+            if (PYTANIA[i].typ === 'wiele') {
+                odpowiedzi.push(Array.from(zaznaczone).map(el => el.value));
+            } else {
+                odpowiedzi.push(zaznaczone[0].value);
+            }
         }
         const res = await fetch('/api/odpowiedz', {
             method: 'POST',

@@ -39,8 +39,11 @@
                 const proc = suma ? Math.round(v / suma * 100) : 0;
                 return `<li>${escapeHtml(o)}: <strong>${v}</strong> (${proc}%)</li>`;
             }).join('');
+            const typEtykieta = w.typ === 'wiele'
+                ? '<span class="muted" style="font-size:13px;">(wielokrotny wybór)</span>'
+                : '';
             card.innerHTML = `
-                <h2 style="font-size:18px;">${i + 1}. ${escapeHtml(w.pytanie)}</h2>
+                <h2 style="font-size:18px;">${i + 1}. ${escapeHtml(w.pytanie)} ${typEtykieta}</h2>
                 <canvas id="chart-${i}" height="120"></canvas>
                 <ul class="muted">${lista}</ul>`;
             cont.appendChild(card);

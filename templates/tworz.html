@@ -36,6 +36,11 @@
             </div>
             <label>Treść pytania</label>
             <input type="text" class="tresc-pytania" placeholder="np. Który owoc lubisz najbardziej?">
+            <label>Typ pytania</label>
+            <select class="typ-pytania">
+                <option value="jeden">Jednokrotny wybór (jedna odpowiedź)</option>
+                <option value="wiele">Wielokrotny wybór (można zaznaczyć kilka)</option>
+            </select>
             <label>Opcje odpowiedzi</label>
             <div class="opcje" id="opcje-${id}"></div>
             <button class="btn small secondary" onclick="dodajOpcje(${id})" style="margin-top:8px;">+ Dodaj opcję</button>
@@ -74,6 +79,7 @@
         const bloki = document.querySelectorAll('#pytania .card');
         for (const blok of bloki) {
             const tresc = blok.querySelector('.tresc-pytania').value.trim();
+            const typ = blok.querySelector('.typ-pytania').value;
             const opcje = Array.from(blok.querySelectorAll('.opcja'))
                 .map(i => i.value.trim()).filter(v => v);
             if (!tresc) continue;
@@ -81,7 +87,7 @@
                 msg.innerHTML = '<div class="msg error">Każde pytanie musi mieć co najmniej 2 opcje.</div>';
                 return;
             }
-            pytania.push({ pytanie: tresc, opcje });
+            pytania.push({ pytanie: tresc, typ, opcje });
         }
         if (!pytania.length) {
             msg.innerHTML = '<div class="msg error">Dodaj co najmniej jedno pytanie z opcjami.</div>';

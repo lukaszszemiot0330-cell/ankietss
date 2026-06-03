@@ -211,11 +211,19 @@ def pobierz_wyniki(ankieta_id):
         licznik = {opcja: 0 for opcja in pytanie['opcje']}
         for odp in wszystkie_odpowiedzi:
             odp_json = json.loads(odp[0])
-            if i < len(odp_json) and odp_json[i] in licznik:
-                licznik[odp_json[i]] += 1
+            if i >= len(odp_json):
+                continue
+            wybrane = odp_json[i]
+            # pytanie wielokrotnego wyboru zapisuje listę zaznaczonych opcji
+            if not isinstance(wybrane, list):
+                wybrane = [wybrane]
+            for opcja in wybrane:
+                if opcja in licznik:
+                    licznik[opcja] += 1
         
         wyniki.append({
             'pytanie': pytanie['pytanie'],
+            'typ': pytanie.get('typ', 'jeden'),
             'opcje': pytanie['opcje'],
             'licznik': licznik,
             'laczna_liczba_odpowiedzi': len(wszystkie_odpowiedzi)
