@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Logowanie - System Ankiet{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h1 class="h4 mb-3">Logowanie</h1>
+                {% if form.errors %}
+                    <div class="alert alert-danger">Nieprawidłowa nazwa użytkownika lub hasło.</div>
+                {% endif %}
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Nazwa użytkownika</label>
+                        {{ form.username }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Hasło</label>
+                        {{ form.password }}
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Zaloguj</button>
+                </form>
+                <p class="mt-3 mb-0 text-center">Nie masz konta? <a href="{% url 'rejestracja' %}">Zarejestruj się</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

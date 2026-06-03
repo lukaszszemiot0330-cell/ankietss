@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ ankieta.tytul }} - System Ankiet{% endblock %}
+{% block content %}
+<h1 class="h3">{{ ankieta.tytul }}</h1>
+{% if ankieta.opis %}<p class="text-muted">{{ ankieta.opis }}</p>{% endif %}
+
+<form method="post" action="{% url 'zapisz_odpowiedz' ankieta.pk %}">
+    {% csrf_token %}
+    {% for pytanie in ankieta.pytania.all %}
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <h2 class="h5">{{ forloop.counter }}. {{ pytanie.tresc }}
+                    {% if pytanie.typ == 'wiele' %}
+                        <span class="badge bg-secondary">wielokrotny wybór</span>
+                    {% endif %}
+                </h2>
+                {% if pytanie.typ == 'wiele' %}
+                    <p class="text-muted small mb-2">Możesz zaznaczyć kilka odpowiedzi.</p>
+                {% endif %}
+                {% for opcja in pytanie.opcje.all %}
+                    <div class="form-check">
+                        <input class="form-check-input"
+                               type="{% if pytanie.typ == 'wiele' %}checkbox{% else %}radio{% endif %}"
+                               name="pytanie_{{ pytanie.id }}"
+                               value="{{ opcja.id }}"
+                               id="opcja_{{ opcja.id }}">
+                        <label class="form-check-label" for="opcja_{{ opcja.id }}">{{ opcja.tresc }}</label>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">Wyślij odpowiedź</button>
+    <a class="btn btn-outline-secondary" href="{% url 'statystyki' ankieta.pk %}">Zobacz statystyki</a>
+</form>
+{% endblock %}

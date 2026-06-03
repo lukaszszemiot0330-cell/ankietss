@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Usuń ankietę - System Ankiet{% endblock %}
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h1 class="h4">Usunąć ankietę?</h1>
+        <p>Czy na pewno chcesz usunąć ankietę <strong>"{{ object.tytul }}"</strong>? Tej operacji nie można cofnąć (znikną też wszystkie odpowiedzi).</p>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Tak, usuń</button>
+            <a class="btn btn-outline-secondary" href="{% url 'lista_ankiet' %}">Anuluj</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

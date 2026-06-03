@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Zmiana hasła - System Ankiet{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h1 class="h4 mb-3">Zmiana hasła</h1>
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label">{{ field.label }}</label>
+                            <input type="password" name="{{ field.html_name }}" class="form-control" required>
+                            {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
+                            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100">Zmień hasło</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

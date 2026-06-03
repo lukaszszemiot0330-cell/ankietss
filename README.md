@@ -1,136 +1,84 @@
-# System Ankiet - Aplikacja Webowa do Tworzenia i Analizy Ankiet
+# System Ankiet (Django + DRF)
 
-Aplikacja webowa do tworzenia ankiet z pytaniami wielokrotnego wyboru, zbierania odpowiedzi i analizy statystycznej z wykresami.
+Aplikacja webowa do tworzenia ankiet z pytaniami jednokrotnego i wielokrotnego wyboru,
+zbierania odpowiedzi oraz analizy wyników (statystyki + wykresy). Dodatkowo udostępnia
+REST API zbudowane w Django REST Framework.
 
 ## Funkcjonalności
 
-- ✅ **Tworzenie ankiet** - Formularz do tworzenia ankiet z pytaniami wielokrotnego wyboru
-- ✅ **Wypełnianie ankiet** - Interfejs do wypełniania ankiet przez użytkowników
-- ✅ **Statystyki** - Podgląd wyników z liczbą głosów i procentami
-- ✅ **Wykresy** - Wizualizacja wyników za pomocą wykresów słupkowych (Chart.js)
-- ✅ **API** - REST API do zarządzania ankietami i pobierania wyników
-- ✅ **Baza danych** - SQLite do przechowywania ankiet i odpowiedzi
+- **Tworzenie ankiet** - formularz z dynamicznym dodawaniem pytań.
+- **Pytania wielokrotnego wyboru** - każde pytanie ma typ: jednokrotny (radio) lub wielokrotny (checkbox).
+- **Wypełnianie ankiet** - publiczny formularz, walidacja odpowiedzi.
+- **Statystyki** - liczba zaznaczeń każdej opcji.
+- **Wykresy wyników** - wykresy słupkowe (Chart.js).
+- **API wyników** - REST API (DRF) z pełnym CRUD ankiet oraz endpointem wyników.
+- **Konta** - rejestracja, logowanie, wylogowanie, zmiana hasła (wbudowany system auth Django).
 
 ## Wymagania
 
-- Python 3.7+
-- pip (menedżer pakietów Python)
+- Python 3.10+
+- pip
 
-## Instalacja
+## Instalacja i uruchomienie
 
-1. Zainstaluj zależności:
 ```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
 ```
 
-## Uruchomienie
+Aplikacja: http://127.0.0.1:8000/
 
-1. Uruchom aplikację:
+Opcjonalnie konto administratora (panel `/admin/`):
+
 ```bash
-python app.py
-```
-
-2. Otwórz przeglądarkę i przejdź do:
-```
-http://localhost:5000
+python manage.py createsuperuser
 ```
 
 ## Struktura projektu
 
 ```
-Ankiety90/
-├── app.py              # Główny plik aplikacji Flask
-├── requirements.txt    # Zależności Python
-├── ankiety.db         # Baza danych SQLite (tworzona automatycznie)
-├── templates/         # Szablony HTML
-│   ├── index.html     # Strona główna z listą ankiet
-│   ├── tworz.html     # Formularz tworzenia ankiet
-│   ├── ankieta.html   # Strona wypełniania ankiety
-│   └── statystyki.html # Strona ze statystykami i wykresami
-└── README.md          # Ten plik
+core/        # ustawienia projektu (settings, urls)
+users/       # rejestracja, logowanie, zmiana hasła (formularze + widoki)
+ankiety/     # modele, widoki klasowe i logika ankiet
+api/         # REST API (serializatory, ViewSet, uprawnienia, router)
+templates/   # szablony HTML (Bootstrap 5)
 ```
 
-## API Endpoints
+## Model danych
 
-### Pobierz wszystkie ankiety
-```
-GET /api/ankiety
-```
+- `Ankieta` -> `Pytanie` (typ: `jeden`/`wiele`) -> `Opcja`
+- `Odpowiedz` (jedno wypełnienie) -> `Wybor` (zaznaczona opcja)
 
-### Utwórz nową ankietę
-```
-POST /api/ankieta
-Content-Type: application/json
+## REST API
 
+Bazowy adres: `/api/`
+
+- `GET /api/ankiety/` - lista ankiet
+- `POST /api/ankiety/` - utworzenie ankiety (zalogowany; pytania i opcje zagnieżdżone)
+- `GET /api/ankiety/{id}/` - szczegóły ankiety
+- `DELETE /api/ankiety/{id}/` - usunięcie (tylko autor)
+- `GET /api/ankiety/{id}/wyniki/` - wyniki ankiety (liczba zaznaczeń każdej opcji)
+
+Przykład odpowiedzi `wyniki`:
+
+```json
 {
-  "tytul": "Tytuł ankiety",
-  "opis": "Opis ankiety",
-  "pytania": [
-    {
-      "pytanie": "Treść pytania",
-      "opcje": ["Opcja 1", "Opcja 2", "Opcja 3"]
-    }
+  "ankieta_id": 1,
+  "tytul": "Technologie",
+  "liczba_odpowiedzi": 2,
+  "wyniki": [
+    {"pytanie": "Co znasz?", "typ": "wiele",
+     "licznik": {"Python": 2, "JavaScript": 1, "Rust": 1, "Go": 1}}
   ]
 }
 ```
 
-### Pobierz szczegóły ankiety
-```
-GET /api/ankieta/{id}
-```
-
-### Zapisz odpowiedź na ankietę
-```
-POST /api/odpowiedz
-Content-Type: application/json
-
-{
-  "ankieta_id": 1,
-  "odpowiedzi": ["Opcja 1", "Opcja 2"]
-}
-```
-
-### Pobierz wyniki ankiety
-```
-GET /api/wyniki/{id}
-```
-
-### Usuń ankietę
-```
-DELETE /api/ankieta/{id}
-```
-
-## Przykład użycia API
-
-```python
-import requests
-
-# Utwórz ankietę
-response = requests.post('http://localhost:5000/api/ankieta', json={
-    'tytul': 'Ulubione owoce',
-    'opis': 'Wybierz swój ulubiony owoc',
-    'pytania': [
-        {
-            'pytanie': 'Który owoc lubisz najbardziej?',
-            'opcje': ['Jabłko', 'Banana', 'Pomarańcza', 'Gruszka']
-        }
-    ]
-})
-ankieta_id = response.json()['id']
-
-# Pobierz wyniki
-wyniki = requests.get(f'http://localhost:5000/api/wyniki/{ankieta_id}').json()
-print(wyniki)
-```
-
 ## Technologie
 
-- **Backend**: Flask (Python)
-- **Baza danych**: SQLite
-- **Frontend**: HTML5, CSS3, JavaScript (Vanilla)
-- **Wykresy**: Chart.js
-- **CORS**: Flask-CORS
-
-## Licencja
-
-Projekt stworzony w celach edukacyjnych.
+- Backend: Django 5, Django REST Framework
+- Baza danych: SQLite
+- Frontend: szablony Django + Bootstrap 5
+- Wykresy: Chart.js
