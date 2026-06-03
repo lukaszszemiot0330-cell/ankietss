@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Strona główna - System Ankiet{% endblock %}
+{% block content %}
+<div class="row">
+    <h1 style="margin-bottom:4px;">Dostępne ankiety</h1>
+    <div class="spacer"></div>
+    <a class="btn" href="/tworz" id="create-btn">+ Utwórz ankietę</a>
+</div>
+<p class="muted">Wybierz ankietę, aby ją wypełnić lub zobaczyć statystyki.</p>
+
+<div id="lista"></div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+    let isAuth = false;
+
+    async function init() {
+        try {
+            const auth = await (await fetch('/api/check-auth')).json();
+            isAuth = auth.authenticated;
+        } catch (e) { isAuth = false; }
+        loadAnkiety();
+    }
+
+    async function loadAnkiety() {
+        const lista = document.getElementById('lista');
+        try {
+            const ankiety = await (await fetch('/api/ankiety')).json();
+            if (!ankiety.length) {
+                lista.innerHTML = '<div class="card"><p class="muted">Brak ankiet. Zaloguj się i utwórz pierwszą ankietę!</p></div>';
+                return;
+            }
+            lista.innerHTML = ankiety.map(a => `
+                <div class="card">
+                    <div class="row">
+                        <h2 style="margin:0;">${escapeHtml(a.tytul)}</h2>
+                        <div class="spacer"></div>
+                        <span class="muted">${a.data_utworzenia || ''}</span>
+                    </div>
+                    <p class="muted">${escapeHtml(a.opis || '')}</p>
+                    <div class="row" style="margin-top:12px;">
+                        <a class="btn small" href="/ankieta/${a.id}">Wypełnij</a>
+                        <a class="btn small secondary" href="/statystyki/${a.id}">Statystyki</a>
+                        ${isAuth ? `<button class="btn small danger" onclick="usun(${a.id})">Usuń</button>` : ''}
+                    </div>
+                </div>`).join('');
+        } catch (e) {
+            lista.innerHTML = '<div class="msg error">Nie udało się pobrać ankiet.</div>';
+        }
+    }
+
+    async function usun(id) {
+        if (!confirm('Czy na pewno usunąć tę ankietę wraz z odpowiedziami?')) return;
+        const res = await fetch('/api/ankieta/' + id, { method: 'DELETE' });
+        if (res.ok) {
+            loadAnkiety();
+        } else if (res.status === 401) {
+            alert('Musisz być zalogowany, aby usuwać ankiety.');
+        } else {
+            alert('Nie udało się usunąć ankiety.');
+        }
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    init();
+</script>
+{% endblock %}

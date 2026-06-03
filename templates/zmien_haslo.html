@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Zmiana hasła - System Ankiet{% endblock %}
+{% block content %}
+<div class="card" style="max-width:420px;margin:40px auto;">
+    <h1>Zmiana hasła</h1>
+    <div id="msg"></div>
+    <form id="form">
+        <label for="stare">Stare hasło</label>
+        <input type="password" id="stare" required autocomplete="current-password">
+        <label for="nowe">Nowe hasło</label>
+        <input type="password" id="nowe" required autocomplete="new-password">
+        <p class="muted" style="margin:6px 0 0;">Nowe hasło musi mieć co najmniej 6 znaków.</p>
+        <div style="margin-top:16px;">
+            <button class="btn" type="submit">Zmień hasło</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+    document.getElementById('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('msg');
+        msg.innerHTML = '';
+        const body = {
+            stare_haslo: document.getElementById('stare').value,
+            nowe_haslo: document.getElementById('nowe').value
+        };
+        const res = await fetch('/api/zmien-haslo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            msg.innerHTML = `<div class="msg success">${data.message || 'Hasło zmienione'}</div>`;
+            document.getElementById('form').reset();
+        } else {
+            msg.innerHTML = `<div class="msg error">${data.error || 'Błąd zmiany hasła'}</div>`;
+        }
+    });
+</script>
+{% endblock %}

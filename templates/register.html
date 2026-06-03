@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Rejestracja - System Ankiet{% endblock %}
+{% block content %}
+<div class="card" style="max-width:420px;margin:40px auto;">
+    <h1>Rejestracja</h1>
+    <div id="msg"></div>
+    <form id="register-form">
+        <label for="login">Login</label>
+        <input type="text" id="login" name="login" required autocomplete="username">
+        <label for="haslo">Hasło</label>
+        <input type="password" id="haslo" name="haslo" required autocomplete="new-password">
+        <p class="muted" style="margin:6px 0 0;">Hasło musi mieć co najmniej 6 znaków.</p>
+        <div style="margin-top:16px;">
+            <button class="btn" type="submit">Zarejestruj się</button>
+        </div>
+    </form>
+    <p class="muted" style="margin-top:16px;">Masz już konto? <a href="/login">Zaloguj się</a></p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('msg');
+        msg.innerHTML = '';
+        const body = {
+            login: document.getElementById('login').value,
+            haslo: document.getElementById('haslo').value
+        };
+        const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            msg.innerHTML = `<div class="msg success">${data.message || 'Konto utworzone'}. Przekierowanie do logowania...</div>`;
+            setTimeout(() => window.location.href = '/login', 1200);
+        } else {
+            msg.innerHTML = `<div class="msg error">${data.error || 'Błąd rejestracji'}</div>`;
+        }
+    });
+</script>
+{% endblock %}

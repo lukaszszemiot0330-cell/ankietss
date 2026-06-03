@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Utwórz ankietę - System Ankiet{% endblock %}
+{% block content %}
+<h1>Utwórz ankietę</h1>
+<div id="msg"></div>
+<div class="card">
+    <label for="tytul">Tytuł ankiety</label>
+    <input type="text" id="tytul" placeholder="np. Ulubione owoce" required>
+    <label for="opis">Opis (opcjonalnie)</label>
+    <textarea id="opis" placeholder="Krótki opis ankiety"></textarea>
+</div>
+
+<h2>Pytania</h2>
+<div id="pytania"></div>
+<button class="btn secondary" onclick="dodajPytanie()">+ Dodaj pytanie</button>
+
+<div style="margin-top:24px;">
+    <button class="btn" onclick="zapisz()">Zapisz ankietę</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+    let licznik = 0;
+
+    function dodajPytanie() {
+        licznik++;
+        const id = licznik;
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.id = 'pytanie-' + id;
+        div.innerHTML = `
+            <div class="row">
+                <h2 style="margin:0;font-size:18px;">Pytanie ${id}</h2>
+                <div class="spacer"></div>
+                <button class="btn small danger" onclick="usunPytanie(${id})">Usuń pytanie</button>
+            </div>
+            <label>Treść pytania</label>
+            <input type="text" class="tresc-pytania" placeholder="np. Który owoc lubisz najbardziej?">
+            <label>Opcje odpowiedzi</label>
+            <div class="opcje" id="opcje-${id}"></div>
+            <button class="btn small secondary" onclick="dodajOpcje(${id})" style="margin-top:8px;">+ Dodaj opcję</button>
+        `;
+        document.getElementById('pytania').appendChild(div);
+        dodajOpcje(id);
+        dodajOpcje(id);
+    }
+
+    function usunPytanie(id) {
+        const el = document.getElementById('pytanie-' + id);
+        if (el) el.remove();
+    }
+
+    function dodajOpcje(pytanieId) {
+        const cont = document.getElementById('opcje-' + pytanieId);
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.style.marginTop = '6px';
+        row.innerHTML = `
+            <input type="text" class="opcja" placeholder="Opcja">
+            <button class="btn small secondary" onclick="this.parentElement.remove()">✕</button>`;
+        cont.appendChild(row);
+    }
+
+    async function zapisz() {
+        const msg = document.getElementById('msg');
+        msg.innerHTML = '';
+        const tytul = document.getElementById('tytul').value.trim();
+        const opis = document.getElementById('opis').value.trim();
+        if (!tytul) {
+            msg.innerHTML = '<div class="msg error">Podaj tytuł ankiety.</div>';
+            return;
+        }
+        const pytania = [];
+        const bloki = document.querySelectorAll('#pytania .card');
+        for (const blok of bloki) {
+            const tresc = blok.querySelector('.tresc-pytania').value.trim();
+            const opcje = Array.from(blok.querySelectorAll('.opcja'))
+                .map(i => i.value.trim()).filter(v => v);
+            if (!tresc) continue;
+            if (opcje.length < 2) {
+                msg.innerHTML = '<div class="msg error">Każde pytanie musi mieć co najmniej 2 opcje.</div>';
+                return;
+            }
+            pytania.push({ pytanie: tresc, opcje });
+        }
+        if (!pytania.length) {
+            msg.innerHTML = '<div class="msg error">Dodaj co najmniej jedno pytanie z opcjami.</div>';
+            return;
+        }
+
+        const res = await fetch('/api/ankieta', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tytul, opis, pytania })
+        });
+        if (res.ok) {
+            const data = await res.json();
+            window.location.href = '/ankieta/' + data.id;
+        } else if (res.status === 401) {
+            msg.innerHTML = '<div class="msg error">Musisz być zalogowany, aby tworzyć ankiety. <a href="/login">Zaloguj się</a></div>';
+        } else {
+            msg.innerHTML = '<div class="msg error">Nie udało się zapisać ankiety.</div>';
+        }
+    }
+
+    dodajPytanie();
+</script>
+{% endblock %}

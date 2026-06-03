@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Statystyki: {{ ankieta[1] }} - System Ankiet{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="row">
+    <h1 style="margin-bottom:4px;">Statystyki: {{ ankieta[1] }}</h1>
+    <div class="spacer"></div>
+    <a class="btn secondary" href="/ankieta/{{ ankieta[0] }}">Wypełnij ankietę</a>
+</div>
+<p class="muted">{{ ankieta[2] }}</p>
+<p class="muted">Łączna liczba odpowiedzi: <strong id="liczba">0</strong></p>
+
+<div id="wyniki"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+    const ANKIETA_ID = {{ ankieta[0] }};
+
+    async function load() {
+        const cont = document.getElementById('wyniki');
+        const data = await (await fetch('/api/wyniki/' + ANKIETA_ID)).json();
+        document.getElementById('liczba').textContent = data.liczba_odpowiedzi;
+
+        if (!data.wyniki || !data.wyniki.length) {
+            cont.innerHTML = '<div class="card"><p class="muted">Brak danych do wyświetlenia.</p></div>';
+            return;
+        }
+
+        data.wyniki.forEach((w, i) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            const opcje = w.opcje;
+            const wartosci = opcje.map(o => w.licznik[o] || 0);
+            const suma = wartosci.reduce((a, b) => a + b, 0);
+            const lista = opcje.map((o, idx) => {
+                const v = wartosci[idx];
+                const proc = suma ? Math.round(v / suma * 100) : 0;
+                return `<li>${escapeHtml(o)}: <strong>${v}</strong> (${proc}%)</li>`;
+            }).join('');
+            card.innerHTML = `
+                <h2 style="font-size:18px;">${i + 1}. ${escapeHtml(w.pytanie)}</h2>
+                <canvas id="chart-${i}" height="120"></canvas>
+                <ul class="muted">${lista}</ul>`;
+            cont.appendChild(card);
+
+            new Chart(document.getElementById('chart-' + i), {
+                type: 'bar',
+                data: {
+                    labels: opcje,
+                    datasets: [{
+                        label: 'Liczba głosów',
+                        data: wartosci,
+                        backgroundColor: '#4f46e5'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                }
+            });
+        });
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    load();
+</script>
+{% endblock %}

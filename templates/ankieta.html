@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ ankieta[1] }} - System Ankiet{% endblock %}
+{% block content %}
+<div id="msg"></div>
+<h1>{{ ankieta[1] }}</h1>
+<p class="muted">{{ ankieta[2] }}</p>
+
+<form id="form">
+    <div id="pytania"></div>
+    <div style="margin-top:20px;">
+        <button class="btn" type="submit">Wyślij odpowiedzi</button>
+        <a class="btn secondary" href="/statystyki/{{ ankieta[0] }}">Zobacz statystyki</a>
+    </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+    const ANKIETA_ID = {{ ankieta[0] }};
+    let PYTANIA = [];
+
+    async function load() {
+        const data = await (await fetch('/api/ankieta/' + ANKIETA_ID)).json();
+        PYTANIA = data.pytania || [];
+        render();
+    }
+
+    function render() {
+        const cont = document.getElementById('pytania');
+        cont.innerHTML = PYTANIA.map((p, i) => `
+            <div class="card">
+                <h2 style="font-size:18px;">${i + 1}. ${escapeHtml(p.pytanie)}</h2>
+                ${p.opcje.map(o => `
+                    <label class="row" style="font-weight:400;cursor:pointer;">
+                        <input type="radio" name="pytanie-${i}" value="${escapeHtml(o)}">
+                        <span>${escapeHtml(o)}</span>
+                    </label>`).join('')}
+            </div>`).join('');
+    }
+
+    document.getElementById('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('msg');
+        msg.innerHTML = '';
+        const odpowiedzi = [];
+        for (let i = 0; i < PYTANIA.length; i++) {
+            const sel = document.querySelector(`input[name="pytanie-${i}"]:checked`);
+            if (!sel) {
+                msg.innerHTML = `<div class="msg error">Odpowiedz na wszystkie pytania (brak odpowiedzi na pytanie ${i + 1}).</div>`;
+                window.scrollTo(0, 0);
+                return;
+            }
+            odpowiedzi.push(sel.value);
+        }
+        const res = await fetch('/api/odpowiedz', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ankieta_id: ANKIETA_ID, odpowiedzi })
+        });
+        if (res.ok) {
+            window.location.href = '/statystyki/' + ANKIETA_ID;
+        } else {
+            msg.innerHTML = '<div class="msg error">Nie udało się zapisać odpowiedzi.</div>';
+        }
+    });
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    load();
+</script>
+{% endblock %}
