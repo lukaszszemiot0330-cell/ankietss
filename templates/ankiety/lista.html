@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Ankiety - System Ankiet{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Ankiety</h1>
+    {% if user.is_authenticated %}
+        <a class="btn btn-primary" href="{% url 'tworz_ankiete' %}">+ Nowa ankieta</a>
+    {% endif %}
+</div>
+
+<form class="row g-2 mb-4" method="get">
+    <div class="col">
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Szukaj ankiety...">
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-outline-secondary" type="submit">Szukaj</button>
+    </div>
+</form>
+
+{% if ankiety %}
+    <div class="row row-cols-1 row-cols-md-2 g-3">
+        {% for ankieta in ankiety %}
+            <div class="col">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <h2 class="h5 card-title">{{ ankieta.tytul }}</h2>
+                        <p class="card-text text-muted">{{ ankieta.opis|default:"" }}</p>
+                        <p class="card-text"><small class="text-muted">Autor: {{ ankieta.autor.username }} · {{ ankieta.data_utworzenia|date:"Y-m-d H:i" }}</small></p>
+                        <a class="btn btn-sm btn-primary" href="{% url 'wypelnij_ankiete' ankieta.pk %}">Wypełnij</a>
+                        <a class="btn btn-sm btn-outline-secondary" href="{% url 'statystyki' ankieta.pk %}">Statystyki</a>
+                        {% if ankieta.autor == user %}
+                            <a class="btn btn-sm btn-outline-danger" href="{% url 'usun_ankiete' ankieta.pk %}">Usuń</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if is_paginated %}
+        <nav class="mt-4">
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ q }}">Poprzednia</a></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link">Strona {{ page_obj.number }} z {{ page_obj.paginator.num_pages }}</span></li>
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ q }}">Następna</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="alert alert-info">Brak ankiet. {% if user.is_authenticated %}Utwórz pierwszą!{% else %}Zaloguj się, aby utworzyć ankietę.{% endif %}</div>
+{% endif %}
+{% endblock %}

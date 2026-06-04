@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Statystyki: {{ ankieta.tytul }} - System Ankiet{% endblock %}
+{% block content %}
+<h1 class="h3">Statystyki: {{ ankieta.tytul }}</h1>
+<p class="text-muted">Liczba odpowiedzi: <strong>{{ liczba_odpowiedzi }}</strong></p>
+<p>
+    <a class="btn btn-sm btn-primary" href="{% url 'wypelnij_ankiete' ankieta.pk %}">Wypełnij ankietę</a>
+    <a class="btn btn-sm btn-outline-secondary" href="/api/ankiety/{{ ankieta.pk }}/wyniki/" target="_blank">API wyników (JSON)</a>
+</p>
+
+{% if liczba_odpowiedzi == 0 %}
+    <div class="alert alert-info">Brak odpowiedzi. Wypełnij ankietę jako pierwszy!</div>
+{% endif %}
+
+{% for w in wyniki %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h2 class="h5">{{ forloop.counter }}. {{ w.pytanie }}
+                {% if w.typ == 'wiele' %}<span class="badge bg-secondary">wielokrotny wybór</span>{% endif %}
+            </h2>
+            <canvas id="wykres-{{ forloop.counter0 }}" height="120"></canvas>
+        </div>
+    </div>
+{% endfor %}
+
+{{ wyniki|json_script:"dane-wyniki" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    const wyniki = JSON.parse(document.getElementById('dane-wyniki').textContent);
+    wyniki.forEach((w, i) => {
+        const canvas = document.getElementById('wykres-' + i);
+        if (!canvas) return;
+        new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: w.etykiety,
+                datasets: [{
+                    label: 'Liczba zaznaczeń',
+                    data: w.wartosci,
+                    backgroundColor: '#0d6efd',
+                }],
+            },
+            options: {
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+                plugins: { legend: { display: false } },
+            },
+        });
+    });
+</script>
+{% endblock %}

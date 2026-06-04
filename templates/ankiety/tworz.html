@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Utwórz ankietę - System Ankiet{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Utwórz ankietę</h1>
+
+<form method="post">
+    {% csrf_token %}
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Tytuł ankiety</label>
+                <input type="text" name="tytul" class="form-control" placeholder="np. Ulubione owoce" required>
+            </div>
+            <div class="mb-0">
+                <label class="form-label">Opis (opcjonalnie)</label>
+                <textarea name="opis" class="form-control" rows="2" placeholder="Krótki opis ankiety"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="h5">Pytania</h2>
+    <div id="pytania"></div>
+
+    <button type="button" class="btn btn-outline-secondary mb-3" onclick="dodajPytanie()">+ Dodaj pytanie</button>
+    <div>
+        <button type="submit" class="btn btn-primary">Zapisz ankietę</button>
+    </div>
+</form>
+
+<template id="szablon-pytania">
+    <div class="card shadow-sm mb-3 pytanie">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>Pytanie</strong>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="this.closest('.pytanie').remove()">Usuń</button>
+            </div>
+            <div class="mb-2">
+                <label class="form-label">Treść pytania</label>
+                <input type="text" name="pytanie_tresc" class="form-control" placeholder="np. Który owoc lubisz?">
+            </div>
+            <div class="mb-2">
+                <label class="form-label">Typ pytania</label>
+                <select name="pytanie_typ" class="form-select">
+                    <option value="jeden">Jednokrotny wybór (jedna odpowiedź)</option>
+                    <option value="wiele">Wielokrotny wybór (można zaznaczyć kilka)</option>
+                </select>
+            </div>
+            <div class="mb-0">
+                <label class="form-label">Opcje odpowiedzi (każda w osobnej linii, min. 2)</label>
+                <textarea name="pytanie_opcje" class="form-control" rows="3" placeholder="Jabłko&#10;Gruszka&#10;Banan"></textarea>
+            </div>
+        </div>
+    </div>
+</template>
+{% endblock %}
+{% block scripts %}
+<script>
+    function dodajPytanie() {
+        const szablon = document.getElementById('szablon-pytania');
+        const kopia = szablon.content.cloneNode(true);
+        document.getElementById('pytania').appendChild(kopia);
+    }
+    // Na start jedno pytanie.
+    dodajPytanie();
+</script>
+{% endblock %}
